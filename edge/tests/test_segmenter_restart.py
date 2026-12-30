@@ -123,3 +123,17 @@ def test_nach_dem_stoppen_gibt_es_keinen_neustart(
     clock.now = 200.0
     assert segmenter.ensure_running() is False
     assert len(fake_ffmpeg) == 1
+
+
+def test_is_running_folgt_dem_prozess(tmp_path: Path, fake_ffmpeg: list[_FakeProcess]) -> None:
+    clock = _Clock()
+    segmenter = Segmenter(["-i", "x"], tmp_path, clock=clock)
+    assert segmenter.is_running() is False  # noch nicht gestartet
+    segmenter.start()
+    assert segmenter.is_running() is True
+    fake_ffmpeg[0].die()
+    assert segmenter.is_running() is False  # abgebrochen, Neustart folgt
+    segmenter.ensure_running()
+    assert segmenter.is_running() is True
+    segmenter.stop()
+    assert segmenter.is_running() is False

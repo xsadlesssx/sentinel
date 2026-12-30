@@ -88,6 +88,9 @@ export function DashboardPage({ apiBaseUrl }: { readonly apiBaseUrl: string }) {
         <a href="/hinweise" className="rounded-md border border-slate-400 px-3 py-2 text-sm text-blue-700 underline dark:text-blue-300">
           {de.dashboard.hintLabel}
         </a>
+        <a href="/kameras" className="rounded-md border border-slate-400 px-3 py-2 text-sm text-blue-700 underline dark:text-blue-300">
+          {de.dashboard.cameraLabel}
+        </a>
         <a href="/datenschutz" className="rounded-md border border-slate-400 px-3 py-2 text-sm text-blue-700 underline dark:text-blue-300">
           {de.dashboard.privacyLabel}
         </a>

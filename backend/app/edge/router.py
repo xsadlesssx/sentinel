@@ -154,3 +154,22 @@ async def upload_clip(
             },
         )
     return Response(status_code=204)
+
+
+class HeartbeatIn(BaseModel):
+    # Das Gerät meldet nur, ob es läuft. Weitere Angaben gibt es nicht (extra="forbid").
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["laeuft", "stoerung"]
+
+
+@router.post("/heartbeat", status_code=204)
+async def heartbeat(body: HeartbeatIn, request: Request, device: DeviceDep) -> Response:
+    """Meldet den Zustand des Geräts. Der Kontaktzeitpunkt setzt die Geräteanmeldung selbst."""
+    engine = request.app.state.engine
+    async with tenant_connection(engine, device.tenant_id) as connection:
+        await connection.execute(
+            text("UPDATE edge_devices SET edge_status = :s WHERE id = :id"),
+            {"s": body.status, "id": device.device_id},
+        )
+    return Response(status_code=204)

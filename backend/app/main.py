@@ -25,6 +25,7 @@ from app.db.engine import create_engine
 from app.edge.ratelimit import RateLimiter
 from app.edge.router import router as edge_router
 from app.hints.router import router as hints_router
+from app.kameras.router import router as kameras_router
 from app.notify import HintNotifier, LogNotifier
 from app.observability import configure_logging
 from app.security import add_security_headers
@@ -164,6 +165,7 @@ def create_app(
 
     app.include_router(health_router)
     app.include_router(me_router)
+    app.include_router(kameras_router)
     app.include_router(edge_router)
     app.include_router(hints_router)
     app.include_router(datenschutz_router)

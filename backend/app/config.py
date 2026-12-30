@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     # Grenzen für Edge-Uploads und Schutz vor Überlastung (P6).
     edge_clip_max_bytes: int = Field(default=32 * 1024 * 1024, ge=1024, le=256 * 1024 * 1024)
     edge_rate_limit_per_minute: int = Field(default=120, ge=1, le=10_000)
+    # Ein Gerät gilt nach so vielen Sekunden ohne Kontakt als nicht verbunden (Kamera-Status).
+    edge_offline_after_seconds: int = Field(default=300, ge=60, le=86_400)
 
     # Vorschau im Browser: FFmpeg-Programm für die Umwandlung in MP4 (nur Kopieren der Ströme).
     # Ohne Angabe ist die Vorschau aus. Die Produktversion braucht einen LGPL-Build (licenses.md).

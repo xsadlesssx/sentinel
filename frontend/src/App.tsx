@@ -2,6 +2,7 @@ import { useAuth } from "./auth/AuthContext";
 import { de } from "./i18n/de";
 import { hintIdFor, routeFor } from "./routing";
 import { CallbackPage } from "./pages/CallbackPage";
+import { KamerasPage } from "./pages/KamerasPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DatenschutzPage } from "./pages/DatenschutzPage";
 import { HintDetailPage } from "./pages/HintDetailPage";
@@ -43,6 +44,9 @@ export function App({ apiBaseUrl }: { readonly apiBaseUrl: string }) {
   }
   if (route === "datenschutz") {
     return <DatenschutzPage apiBaseUrl={apiBaseUrl} />;
+  }
+  if (route === "cameras") {
+    return <KamerasPage apiBaseUrl={apiBaseUrl} />;
   }
   return <DashboardPage apiBaseUrl={apiBaseUrl} />;
 }

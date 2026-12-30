@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from sentinel_edge import ffmpeg
 from sentinel_edge.agent import EdgeAgent
 from sentinel_edge.config import ConfigError, EdgeConfig, load_config
+from sentinel_edge.heartbeat import HEARTBEAT_SECONDS, Heartbeat
 from sentinel_edge.outbox import Outbox
 from sentinel_edge.synthetic import MOVING_BLOCK, SYNTHETIC_OUTPUT, SYNTHETIC_URL
 from sentinel_edge.uploader import Uploader
@@ -45,14 +46,20 @@ def main(argv: list[str] | None = None) -> int:
 
     outbox = Outbox(config.data_dir / "outbox.db")
     uploader = Uploader(config.central_url, config.device_token, outbox)
+    heartbeat = Heartbeat(config.central_url, config.device_token)
     input_args, output_args = _stream_args(config)
     agent = EdgeAgent(config, input_args, outbox, datetime.now(UTC), output_args=output_args)
     agent.start()
     deadline = time.monotonic() + args.sekunden if args.sekunden > 0 else None
+    next_heartbeat = 0.0
     try:
         while deadline is None or time.monotonic() < deadline:
             agent.tick()
             uploader.flush()
+            now = time.monotonic()
+            if now >= next_heartbeat:
+                heartbeat.send("laeuft" if agent.is_running() else "stoerung")
+                next_heartbeat = now + HEARTBEAT_SECONDS
             time.sleep(1.0)
     except KeyboardInterrupt:
         pass
@@ -61,6 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         uploader.flush()
         print(f"Gesendet: {outbox.sent_count()}, wartend: {outbox.pending_count()}")
         uploader.close()
+        heartbeat.close()
         outbox.close()
     return 0
 

@@ -51,7 +51,9 @@ Befunde und Änderungen aus dieser Runde:
 - Edge-Neustart: Bricht FFmpeg ab, startet der Segmenter es neu. Wartezeit 5, 10, 20, 40, dann 60 Sekunden; nach 30 Sekunden stabilem Lauf wieder bei 5. Jeder Lauf schreibt eigene Dateien, damit Segmente, auf die Clips warten, nicht überschrieben werden.
 - Abgleich des Objektspeichers: `speicher-abgleich` (CLI) listet die Objekte und vergleicht sie mit den Hinweisen. Verwaiste Objekte, die älter als die Schonfrist sind, werden nur mit `--entfernen` gelöscht, je Mandant im Audit-Log. Live gegen den lokalen SeaweedFS (nur lesend): 5 Objekte, alle mit Hinweis, 0 verwaist. 8 Hinweise der Entwicklungsdatenbank haben keinen Objektschlüssel im Speicher. Das sind Reste früherer Integrationstests.
 - Tests: Backend 86 (7 neu für den Abgleich: 5 ohne Datenbank, 2 gegen die Testdatenbank).
-- Offen: Ein Ausfall löst keine Meldung an den Betrieb aus. Ein echter Kamera-Abbruch ist noch nicht geprüft.
+- Kamera-Status: Das Edge-Gerät meldet alle 60 s, ob es läuft (`POST /api/v1/edge/heartbeat`, Zustand `laeuft` oder `stoerung`). Die Zentrale berechnet den Zustand beim Abruf (`GET /api/v1/kameras/status`): `verbunden`, `stoerung`, `keine_verbindung` (nach 300 s ohne Kontakt, einstellbar über `SENTINEL_EDGE_OFFLINE_AFTER_SECONDS`) oder `nie_verbunden`. Anzeige auf der Seite „Kameras“, für Mitarbeitende, Filialleitung und Admin. Auditor ist ausgeschlossen (Test).
+- Tests: Edge 34, Backend 96 (10 neu für den Kamera-Status), Frontend 73 (10 neu). Die Frontend-Tests laufen auf diesem Rechner nur nacheinander (`--no-file-parallelism`). Parallel brach der Worker mit Speichermangel ab.
+- Offen: Eine Meldung per E-Mail oder Telefon gibt es nicht, nur die Anzeige in der Oberfläche (ADR-0004 sieht das für später vor). Ein echter Kamera-Abbruch ist noch nicht geprüft.
 
 ## Nicht umgesetzt, bewusst
 

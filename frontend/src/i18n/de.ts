@@ -28,6 +28,7 @@ export const de = {
     hintText: "Offene Hinweise prüfen und entscheiden.",
     navLabel: "Bereiche",
     privacyLabel: "Datenschutz-Center",
+    cameraLabel: "Kameras",
   },
   hints: {
     heading: "Hinweise",
@@ -74,6 +75,21 @@ export const de = {
     submit: "Entscheidung speichern",
     saved: "Die Entscheidung wurde gespeichert.",
     alreadyReviewed: "Dieser Hinweis wurde bereits geprüft.",
+  },
+  kameras: {
+    heading: "Kameras",
+    intro: "Zeigt, ob sich jedes Edge-Gerät zuletzt gemeldet hat. Eine Kamera ohne Verbindung liefert keine neuen Hinweise.",
+    back: "Zur Übersicht",
+    loading: "Kamerastatus wird geladen …",
+    empty: "Keine Kameras eingerichtet.",
+    loadError: "Der Kamerastatus konnte nicht geladen werden.",
+    lastContact: "Letzter Kontakt",
+    zustand: {
+      verbunden: "Verbunden",
+      stoerung: "Störung gemeldet, bitte prüfen",
+      keine_verbindung: "Keine Verbindung, bitte prüfen",
+      nie_verbunden: "Noch nie verbunden",
+    },
   },
   datenschutz: {
     heading: "Datenschutz-Center",

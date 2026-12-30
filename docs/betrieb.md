@@ -62,3 +62,15 @@ Der Befehl listet die Clip-Objekte im Speicher und vergleicht sie mit den Hinwei
 - Hinweise ohne Objekt: Der Schlüssel zeigt auf ein Objekt, das fehlt. Das ist ein Befund für den Betrieb und keine Löschung. Der Befehl endet dann mit Code 1.
 
 Die Schonfrist muss mindestens eine Stunde betragen. Der Befehl braucht `SENTINEL_S3_*` und `SENTINEL_DATABASE_URL`.
+
+## Kamera-Status
+
+Die Seite „Kameras“ zeigt je Edge-Gerät den Zustand:
+
+- **Verbunden**: Das Gerät hat sich zuletzt gemeldet und lief.
+- **Störung gemeldet, bitte prüfen**: Das Gerät meldet, dass FFmpeg nicht läuft oder neu startet.
+- **Keine Verbindung, bitte prüfen**: Seit mehr als 300 Sekunden kein Kontakt. Ursache kann das Netz, das Gerät oder der Strom sein. Ohne Verbindung kommen keine neuen Hinweise an.
+- **Noch nie verbunden**: Das Gerät hat sich noch nie gemeldet. Typisch nach der Einrichtung.
+
+Die Schwelle steht in `SENTINEL_EDGE_OFFLINE_AFTER_SECONDS` (Standard 300, mindestens 60). Ein widerrufenes Gerät erscheint nicht mehr in der Liste.
+

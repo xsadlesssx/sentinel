@@ -29,6 +29,8 @@ AUSNAHMEN: dict[str, frozenset[str]] = {
     "infra/compose/.env.example": frozenset({"6923580a04c7"}),
     # Synthetischer Schlüssel für Tests (Bytes 0 bis 31).
     "backend/tests/integration/test_edge_hinweise_flow.py": frozenset({"905f28def18e"}),
+    # Derselbe synthetische Testschlüssel (Bytes 0 bis 31) in der Kamerastatus-Prüfung.
+    "backend/tests/integration/test_kameras_status.py": frozenset({"905f28def18e"}),
     # Fester Testwert für eine Datenbank-URL ohne echten Host.
     "backend/tests/test_config.py": frozenset({"addb0f5e7826"}),
 }

@@ -36,6 +36,7 @@ Methode: STRIDE, auf die Sentinel-Komponenten bezogen. Jede Zeile nennt die Gege
 | Information disclosure | Fehlermeldungen mit Interna | RFC 7807 ohne Pfad und Eingabe, Logs ohne Personendaten | umgesetzt, getestet |
 | Information disclosure | CSV-Formelinjektion im Export | Entschärfung von `=`, `+`, `-`, `@` | umgesetzt, getestet |
 | Denial of service | Flut von Ereignissen oder Uploads | Rate-Limit je Gerät, Größengrenzen für Clips und Ereignisse | umgesetzt (pro Prozess). Verteilt über Valkey offen |
+| Denial of service | Kamera fällt aus, niemand merkt es | Heartbeat alle 60 s, Zustand „keine Verbindung“ nach 300 s, Anzeige auf der Seite Kameras | umgesetzt, getestet. Meldung außerhalb der Anzeige offen |
 | Denial of service | Riesiger JSON-Body | Obergrenzen für Overlay (50) und Clip-Größe | umgesetzt |
 | Repudiation | Verweigerte Zugriffe ohne Spur | `zugriff.abgelehnt` im Audit-Log (Rolle, erforderliche Rollen), keine Personendaten | umgesetzt, getestet |
 | Elevation | Mitarbeitende ändern Aufbewahrung oder Trainingsschalter | Nur Admin und Inhaber, Audit der Änderung | umgesetzt, getestet |
@@ -46,6 +47,7 @@ Methode: STRIDE, auf die Sentinel-Komponenten bezogen. Jede Zeile nennt die Gege
 ## Offen vor dem Pilot
 
 - TLS für alle Verbindungen (Edge zu Zentrale, Browser zu API, Keycloak)
+- Benachrichtigung bei Kamera-Ausfall außerhalb der Anzeige (E-Mail, Telefon)
 - Eigener Keycloak-Admin-Zugang und Passwort-Rotation (ADR-0002)
 - Anmeldeereignisse und Fehlschläge aus Keycloak in das Audit-Log übernehmen (verweigerte Zugriffe in der Zentrale sind umgesetzt)
 - Gitleaks, Semgrep und Trivy in der CI (Werkzeuge brauchen Freigabe zum Herunterladen)

@@ -144,6 +144,12 @@ class Segmenter:
                 process.wait(timeout=10)
         self._release(process)
 
+    def is_running(self) -> bool:
+        """Ob FFmpeg gerade läuft. Nach einem Abbruch ist es False, bis der Neustart greift."""
+        if self._stopped or self._process is None:
+            return False
+        return self._process.poll() is None
+
     def segments(self) -> list[Segment]:
         """Alle bisher vollständig geschriebenen Segmente, sortiert nach Startzeit."""
         result: list[Segment] = []

@@ -4,6 +4,7 @@ export type Route =
   | "hints"
   | "hint-detail"
   | "datenschutz"
+  | "cameras"
   | "not-found";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,6 +16,7 @@ export function routeFor(pathname: string): Route {
   if (normalized === "/callback") return "callback";
   if (normalized === "/hinweise") return "hints";
   if (normalized === "/datenschutz") return "datenschutz";
+  if (normalized === "/kameras") return "cameras";
   if (hintIdFor(normalized) !== null) return "hint-detail";
   return "not-found";
 }

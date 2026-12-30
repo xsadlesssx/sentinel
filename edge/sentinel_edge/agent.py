@@ -75,6 +75,10 @@ class EdgeAgent:
             self._segmenter.stop()
         self._drain_events(final=True)
 
+    def is_running(self) -> bool:
+        """Ob der Segmenter läuft. Grundlage für den Heartbeat."""
+        return self._started and self._segmenter.is_running()
+
     def tick(self) -> int:
         """Verarbeitet neue Segmente. Gibt die Zahl neu gespeicherter Ereignisse zurück."""
         if self._started:
