@@ -57,7 +57,7 @@ Geprüft gegen den Lizenztext im Quellrepo: Valkey 9.2.2 (`COPYING`, BSD-3-Claus
 
 Der Policy-Test `backend/tests/test_policy.py` schlägt fehl, sobald ein `redis`- oder `minio`-Image in Compose steht.
 
-Offen: Der Image-Start selbst ist nicht geprüft. Auf dem Entwicklungsrechner gibt es kein Docker. Beim ersten `docker compose up` sollten die Tags und die S3-Anmeldung einmal getestet werden (Bucket anlegen, Objekt schreiben, Lesen mit Access-Key).
+Geprüft am 2026-12-30 mit Docker Desktop 4.103 (WSL 2): Alle vier Images sind geladen und laufen. Größen: postgres 16 668 MB, keycloak 26.8.4 751 MB, valkey 9.2.2 178 MB, seaweedfs 4.59 1,13 GB. Der S3-Test mit signierten Anfragen (Bucket anlegen, Objekt schreiben, lesen, löschen) war erfolgreich.
 
 ## Frontend (npm)
 
