@@ -80,3 +80,29 @@ Der Lizenzcheck läuft in der CI (`npm run licenses`) und schlägt bei jeder ver
 ## Modelle (ML)
 
 Noch nicht ausgewählt (P2). Jedes Modell und jede Gewichtsdatei braucht einen eigenen Eintrag mit kommerzieller Nutzbarkeit. Ultralytics-YOLO (AGPL-3.0) ist ausgeschlossen, sofern keine kommerzielle Lizenz vorliegt.
+## Nachtrag P1 bis P6: Python
+
+### Edge (`edge/`)
+
+| Paket | Version | Lizenz | Verwendung |
+|---|---|---|---|
+| cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause | AES-GCM für Clips (ADR-0007) |
+| httpx | 0.29.0 | BSD-3-Clause | Upload an die Zentrale |
+| httpcore, h11, anyio, idna, certifi | siehe Umgebung | BSD-3-Clause, MIT, MIT, BSD-3-Clause, MPL-2.0 | Abhängigkeiten von httpx |
+| hatchling | aktuell | MIT | Build-Werkzeug |
+| pathspec | 1.1.1 | MPL-2.0 | Abhängigkeit von hatchling (nur beim Bauen) |
+
+Offen: `certifi` (MPL-2.0) ist zur Laufzeit im Edge-Agenten. Die Lizenz ist kommerziell nutzbar und hat eine dateibezogene Copyleft-Regel. CLAUDE.md nennt nur MIT, BSD und Apache-2.0, deshalb ist die Entscheidung des Projekts nötig (akzeptieren oder httpx durch die Standardbibliothek ersetzen).
+
+### Backend (`backend/`)
+
+| Paket | Lizenz | Verwendung |
+|---|---|---|
+| boto3, botocore, s3transfer | Apache-2.0 | S3-Client für SeaweedFS (ADR-0001) |
+| cryptography | Apache-2.0 OR BSD-3-Clause | Entschlüsselung der Clips (ADR-0007) |
+| jmespath | MIT | Abhängigkeit von botocore |
+| python-dateutil | Apache-2.0 | Abhängigkeit von botocore |
+
+Offen: `certifi` und `pathspec` sind auch im Backend als MPL-2.0 vorhanden (über Abhängigkeiten). Dieselbe Entscheidung wie im Edge-Agenten.
+
+Die CI prüft Lizenzen mit `pip-licenses --fail-on` (AGPL, GPL). Die strengere Regel aus CLAUDE.md (nur MIT, BSD, Apache-2.0) wird dort nicht erzwungen. Eine Erweiterung der Prüfung ist offen.

@@ -18,9 +18,18 @@ from app.api.health import router as health_router
 from app.api.me import router as me_router
 from app.auth.factory import build_token_verifier
 from app.auth.verifier import TokenVerifier
+from app.clips_crypto import parse_key
 from app.config import get_settings
+from app.datenschutz.router import router as datenschutz_router
 from app.db.engine import create_engine
+from app.edge.ratelimit import RateLimiter
+from app.edge.router import router as edge_router
+from app.hints.router import router as hints_router
+from app.notify import HintNotifier, LogNotifier
 from app.observability import configure_logging
+from app.security import add_security_headers
+from app.storage import ClipStore, build_clip_store
+from app.wissen.router import router as wissen_router
 
 REQUEST_ID_HEADER = "X-Request-ID"
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -72,7 +81,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         log.info("shutdown")
 
 
-def create_app(token_verifier: TokenVerifier | None = None) -> FastAPI:
+def create_app(
+    token_verifier: TokenVerifier | None = None,
+    clip_store: ClipStore | None = None,
+    notifier: HintNotifier | None = None,
+) -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
 
@@ -85,17 +98,27 @@ def create_app(token_verifier: TokenVerifier | None = None) -> FastAPI:
     )
     # Ohne Verifier (kein OIDC-Issuer konfiguriert) sind geschützte Routen geschlossen.
     app.state.token_verifier = token_verifier or build_token_verifier(settings)
+    app.state.settings = settings
+    # Clips brauchen Schlüssel und Objektspeicher. Fehlt einer, sind die Clip-Routen geschlossen.
+    app.state.clip_key = (
+        parse_key(settings.clip_key.get_secret_value()) if settings.clip_key else None
+    )
+    app.state.clip_store = clip_store if clip_store is not None else build_clip_store(settings)
+    app.state.notifier = notifier or LogNotifier()
+    app.state.edge_rate_limiter = RateLimiter(settings.edge_rate_limit_per_minute)
 
     # CORS nur für explizit erlaubte Herkünfte. Keine Cookies, daher allow_credentials=False.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
         allow_credentials=False,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Authorization", "Content-Type", REQUEST_ID_HEADER],
         expose_headers=[REQUEST_ID_HEADER],
         max_age=600,
     )
+
+    app.middleware("http")(add_security_headers)
 
     @app.middleware("http")
     async def request_id_middleware(
@@ -141,6 +164,10 @@ def create_app(token_verifier: TokenVerifier | None = None) -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(me_router)
+    app.include_router(edge_router)
+    app.include_router(hints_router)
+    app.include_router(datenschutz_router)
+    app.include_router(wissen_router)
     return app
 
 

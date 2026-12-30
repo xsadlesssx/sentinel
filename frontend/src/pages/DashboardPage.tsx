@@ -84,12 +84,14 @@ export function DashboardPage({ apiBaseUrl }: { readonly apiBaseUrl: string }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="hinweise" className="rounded-md border border-slate-300 p-4 dark:border-slate-600">
-        <h2 id="hinweise" className="font-semibold">
+      <nav aria-label={de.dashboard.navLabel} className="flex flex-wrap gap-3">
+        <a href="/hinweise" className="rounded-md border border-slate-400 px-3 py-2 text-sm text-blue-700 underline dark:text-blue-300">
           {de.dashboard.hintLabel}
-        </h2>
-        <p className="text-sm text-slate-700 dark:text-slate-300">{de.dashboard.hintText}</p>
-      </section>
+        </a>
+        <a href="/datenschutz" className="rounded-md border border-slate-400 px-3 py-2 text-sm text-blue-700 underline dark:text-blue-300">
+          {de.dashboard.privacyLabel}
+        </a>
+      </nav>
     </main>
   );
 }

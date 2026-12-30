@@ -22,6 +22,28 @@ Stand: 2026-12-30
 | Gitleaks, Semgrep, Trivy in CI | offen |
 | Audit-Log: Auth-Ereignisse schreiben | offen |
 
+## Phasen P1 bis P6 (Stand 2026-12-30, zweite Runde)
+
+Alle Angaben beziehen sich auf die genannten Läufe. Ein echter RTSP-Kamerastrom war nicht verfügbar. Der Edge-Lauf nutzte einen synthetischen Testeingang.
+
+| Phase | Stand | Gemessen | Offen |
+|---|---|---|---|
+| P1 Edge: Aufnahme, Clip, Verschlüsselung, Versand | grün | Edge: ruff, mypy strict, 27 Tests (echter FFmpeg-Lauf). Live gegen lokale Zentrale: 5 Ereignisse gesendet, 0 wartend. Alle 5 Clips in SeaweedFS: Größe, SHA-256 und Entschlüsselung mit Zentralschlüssel geprüft. Leere und unlesbare Segmente werden übersprungen statt den Agenten zu beenden. | echte Kamera nicht getestet. Dev-FFmpeg enthält GPL-Teile, Produkt braucht LGPL-Build. Schlüssel nur als Umgebungsvariable |
+| P2 Erkennung (zonenbasierte Bewegung, ADR-0008) | grün (synthetisch) | Hintergrundmodell, Entprellung, Abklingzeit, Tageslimit, Overlay nur als Geometrie. Keine Personen-, Gesichts- oder Merkmalsfelder in der Nutzlast (Test) | Schwellenwerte nicht an echten Bildern kalibriert, Fehlalarme bei Licht und Schatten unbekannt |
+| P3 Zentrale: Hinweise, menschliche Prüfung, Clip-Zugriff | grün | Backend: 75 Tests gegen eigene Testdatenbank `sentinel_test` (RLS, Mandantentrennung, Widerruf, Prüfsumme, Audit). Einrichtung per CLI (Mandant, Benutzer, eine Zuordnung je Benutzer). Frontend: 60 Tests, Build | Clip-Wiedergabe im Browser (MPEG-TS, Remux nötig). Kein Durchklicken mit echtem Keycloak-Benutzer mit Hinweisrolle |
+| P4 Trainings-Gate und Wissenskatalog | grün, Inhalt offen | Stichprobe nur bei menschlicher Entscheidung und aktiver Freigabe, ohne Clip, Kamera-ID und Zeitpunkt (Test). Wissenskatalog Version 1: Endpunkt für alle Mitglieder, Einordnung und Grundregeln auf der Prüfseite, Tests auf verbotene Begriffe | Inhalt fachlich und rechtlich prüfen lassen. Kein Modelltraining (bewusst, ADR-0008). Weitere Hinweistypen erst mit Erkennung |
+| P5 Datenschutz-Center | grün | Einstellungen mit Audit, CSV-Export mit Formelschutz, Aufbewahrung je Mandant und für alle (`--alle`), Startskript für die Aufgabenplanung (Lauf mit Testdatenbank geprüft) | Zeitplan in der Aufgabenplanung noch nicht eingerichtet. Aufbewahrung des Audit-Logs ungeklärt |
+| P6 Härtung und Pilot-Vorbereitung | teilweise | Sicherheits-Header, Rate-Limit je Gerät (pro Prozess), Größengrenzen, verweigerte Zugriffe im Audit, Bedrohungsmodell, Pilot-Checkliste, ADR-0009, `pip-audit --strict` ohne Befund (Backend). Edge-Lizenzprüfung ohne Download: 22 Pakete, 0 Fehler, 2 MPL-Warnungen | TLS, Gitleaks, Semgrep, Trivy, verteiltes Rate-Limit, Schlüsselverwaltung und Rotation, mTLS, Anmeldeereignisse aus Keycloak, serverseitige Verschlüsselung (SSE-S3) |
+
+Befunde und Änderungen aus dieser Runde:
+
+- Die Backend-Tests laufen jetzt in der eigenen Datenbank `sentinel_test`. Vorher lagen Testmandanten in der Entwicklungsdatenbank. Die CI nutzt dieselbe Trennung.
+- `.gitignore` hatte `*.ts` (gedacht für MPEG-TS-Videos). Damit fehlten alle TypeScript-Quellen im Repo, auch im Stand auf `main`. Die Regel ist auf Video-Endungen und Medienordner eingeschränkt. Vor dem nächsten Commit prüfen, dass alle `.ts`-Dateien unter `frontend/src` erfasst sind.
+- SSE-S3 scheitert an der SeaweedFS-Konfiguration (`InternalError` bei `PutObject`). Der Header wurde entfernt, ADR-0007 und Bedrohungsmodell sind angepasst.
+- Edge-CI-Job ist ergänzt, aber nicht im GitHub-Lauf gesehen. Die YAML-Datei wurde mangels Parser nicht maschinell geprüft.
+- Der Aufbewahrungslauf braucht keine Besitzer-Verbindung mehr. Die Mandantenliste liest die Funktion `tenant_ids_for_retention()` (Migration 0003).
+- Die Edge-Lizenzprüfung meldet `certifi` und `pathspec` als MPL-2.0. Die Entscheidung liegt beim Projekt (siehe `licenses.md`).
+
 ## Nicht umgesetzt, bewusst
 
 - Live-Alarm, Telefon-Benachrichtigung und Prüf-App (ADR-0004). Gehört zu P2 und P3.

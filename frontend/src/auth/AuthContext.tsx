@@ -52,6 +52,13 @@ export function AuthProvider({
     };
   }, [client, refresh]);
 
+  // Stabile Identität: Seiten laden Daten in useEffect mit diesem Aufruf als Abhängigkeit.
+  // Wechselt die Funktion bei jeder Zustandsänderung, lädt jede Seite doppelt.
+  const getAccessToken = useCallback(async () => {
+    const user = await client.getUser();
+    return user && !user.expired ? user.accessToken : null;
+  }, [client]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       state,
@@ -61,12 +68,9 @@ export function AuthProvider({
         await refresh();
       },
       logout: () => client.signoutRedirect(),
-      getAccessToken: async () => {
-        const user = await client.getUser();
-        return user && !user.expired ? user.accessToken : null;
-      },
+      getAccessToken,
     }),
-    [client, refresh, state],
+    [client, getAccessToken, refresh, state],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

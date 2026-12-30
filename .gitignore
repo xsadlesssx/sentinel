@@ -17,10 +17,12 @@ node_modules/
 dist/
 
 # Videos und Medien: niemals ins Repo (CLAUDE.md, Regel 6)
+# *.ts bewusst nicht global: das ist auch TypeScript. Videos liegen in clips/, recordings/, data/.
 *.mp4
 *.mkv
-*.ts
+*.m2ts
 *.m3u8
+*.snt
 clips/
 recordings/
 data/

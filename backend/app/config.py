@@ -1,13 +1,13 @@
 """Konfiguration aus Umgebungsvariablen (Präfix SENTINEL_).
 
-Secrets stehen nur in der Umgebung, nie im Code. Datenbank-URLs enthalten
-Passwörter und werden deshalb nirgends geloggt.
+Secrets stehen nur in der Umgebung, nie im Code. Datenbank-URLs und Schlüssel werden
+nirgends geloggt und nicht in der Repräsentation ausgegeben.
 """
 
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,20 @@ class Settings(BaseSettings):
     # Standard-Löschfristen (Spezifikation: kurz, konfigurierbar).
     retention_non_event_hours: int = Field(default=72, ge=1, le=24 * 30)
     retention_event_days: int = Field(default=30, ge=1, le=365)
+
+    # Clip-Schlüssel (ADR-0007): Base64, 32 Byte. Ohne Schlüssel sind Clip-Routen geschlossen.
+    clip_key: SecretStr | None = None
+
+    # S3-kompatibler Objektspeicher (SeaweedFS, ADR-0001). Ohne Endpunkt sind Clips geschlossen.
+    s3_endpoint_url: str | None = None
+    s3_bucket: str = "sentinel-clips"
+    s3_region: str = "us-east-1"
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+
+    # Grenzen für Edge-Uploads und Schutz vor Überlastung (P6).
+    edge_clip_max_bytes: int = Field(default=32 * 1024 * 1024, ge=1024, le=256 * 1024 * 1024)
+    edge_rate_limit_per_minute: int = Field(default=120, ge=1, le=10_000)
 
 
 @lru_cache(maxsize=1)

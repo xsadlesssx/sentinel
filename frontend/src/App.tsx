@@ -1,14 +1,18 @@
 import { useAuth } from "./auth/AuthContext";
 import { de } from "./i18n/de";
-import { routeFor } from "./routing";
+import { hintIdFor, routeFor } from "./routing";
 import { CallbackPage } from "./pages/CallbackPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DatenschutzPage } from "./pages/DatenschutzPage";
+import { HintDetailPage } from "./pages/HintDetailPage";
+import { HintsPage } from "./pages/HintsPage";
 import { LoginPage } from "./pages/LoginPage";
 
-/** Wählt die Seite: Rückkehr von Keycloak, Anmeldung oder Übersicht. */
+/** Wählt die Seite: Rückkehr von Keycloak, Anmeldung oder die geschützten Seiten. */
 export function App({ apiBaseUrl }: { readonly apiBaseUrl: string }) {
   const { state, login, completeLogin } = useAuth();
-  const route = routeFor(window.location.pathname);
+  const pathname = window.location.pathname;
+  const route = routeFor(pathname);
 
   if (route === "callback") {
     return <CallbackPage completeLogin={completeLogin} />;
@@ -29,6 +33,16 @@ export function App({ apiBaseUrl }: { readonly apiBaseUrl: string }) {
         <p>{de.notFound}</p>
       </main>
     );
+  }
+  if (route === "hints") {
+    return <HintsPage apiBaseUrl={apiBaseUrl} />;
+  }
+  if (route === "hint-detail") {
+    const hintId = hintIdFor(pathname);
+    if (hintId) return <HintDetailPage apiBaseUrl={apiBaseUrl} hintId={hintId} />;
+  }
+  if (route === "datenschutz") {
+    return <DatenschutzPage apiBaseUrl={apiBaseUrl} />;
   }
   return <DashboardPage apiBaseUrl={apiBaseUrl} />;
 }
