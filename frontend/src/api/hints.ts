@@ -165,6 +165,23 @@ export async function downloadClip(
   return response.blob();
 }
 
+/** Vorschau als MP4. Die Zentrale wandelt den Clip nur um und speichert nichts. */
+export async function downloadClipPreview(
+  baseUrl: string,
+  accessToken: string,
+  id: string,
+  fetchImpl: FetchLike = defaultFetch,
+): Promise<Blob> {
+  const response = await send(
+    baseUrl,
+    accessToken,
+    `/api/v1/hints/${id}/clip?format=mp4`,
+    { accept: "video/mp4" },
+    fetchImpl,
+  );
+  return response.blob();
+}
+
 export async function getSettings(
   baseUrl: string,
   accessToken: string,

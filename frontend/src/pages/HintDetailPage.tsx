@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import {
   downloadClip,
+  downloadClipPreview,
   getHint,
   getKatalog,
   reviewHint,
@@ -30,6 +31,9 @@ export function HintDetailPage({
   const [busy, setBusy] = useState(false);
   const [katalog, setKatalog] = useState<Katalog | null>(null);
   const [katalogFehler, setKatalogFehler] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewFehler, setPreviewFehler] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -66,6 +70,27 @@ export function HintDetailPage({
       active = false;
     };
   }, [apiBaseUrl, getAccessToken]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  async function onPreviewClick() {
+    const token = await getAccessToken();
+    if (!token || !hint) return;
+    setPreviewBusy(true);
+    try {
+      const blob = await downloadClipPreview(apiBaseUrl, token, hint.id);
+      setPreviewUrl(URL.createObjectURL(blob));
+      setPreviewFehler(false);
+    } catch {
+      setPreviewFehler(true);
+    } finally {
+      setPreviewBusy(false);
+    }
+  }
 
   async function onClipClick() {
     const token = await getAccessToken();
@@ -208,6 +233,32 @@ export function HintDetailPage({
               {de.hints.clipDownload}
             </button>
             <p className="text-sm text-slate-700 dark:text-slate-300">{de.hints.clipHint}</p>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-sm font-medium">{de.hints.previewHeading}</h3>
+              <p className="text-sm text-slate-700 dark:text-slate-300">{de.hints.previewHint}</p>
+              {previewUrl ? (
+                <video
+                  controls
+                  src={previewUrl}
+                  aria-label={de.hints.previewHeading}
+                  className="w-full rounded-md border border-slate-300 bg-black dark:border-slate-600"
+                />
+              ) : (
+                <button
+                  type="button"
+                  disabled={previewBusy}
+                  onClick={() => void onPreviewClick()}
+                  className="self-start rounded-md border border-slate-400 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-blue-600"
+                >
+                  {previewBusy ? de.hints.previewBusy : de.hints.previewButton}
+                </button>
+              )}
+              {previewFehler ? (
+                <p role="alert" className="text-sm">
+                  {de.hints.previewFehler}
+                </p>
+              ) : null}
+            </div>
           </>
         ) : (
           <p className="text-sm">{de.hints.clipMissing}</p>

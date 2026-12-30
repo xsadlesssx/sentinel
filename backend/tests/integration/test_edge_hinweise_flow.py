@@ -9,10 +9,13 @@ import asyncio
 import hashlib
 import os
 import secrets
+import shutil
+import subprocess
 import uuid
 from collections.abc import Coroutine, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -190,11 +193,16 @@ def _event(world: World, **overrides: object) -> dict[str, object]:
 
 
 def _envelope_for(event: dict[str, object], camera_id: str) -> bytes:
+    return _envelope_with(PLAIN_CLIP, event, camera_id)
+
+
+def _envelope_with(plain: bytes, event: dict[str, object], camera_id: str) -> bytes:
+    """Verschlüsselt beliebige Klartexte wie der Edge-Agent (ADR-0007)."""
     """Verschlüsselt wie der Edge-Agent (Format ADR-0007), damit der Clip-Pfad echt geprüft wird."""
     key = clips_crypto.parse_key(CLIP_KEY)
     aad = clips_crypto.associated_data(str(event["id"]), camera_id, str(event["occurred_at"]))
     nonce = os.urandom(clips_crypto.NONCE_BYTES)
-    ciphertext = AESGCM(key).encrypt(nonce, PLAIN_CLIP, aad)
+    ciphertext = AESGCM(key).encrypt(nonce, plain, aad)
     return clips_crypto.MAGIC + bytes([clips_crypto.VERSION]) + nonce + ciphertext
 
 
@@ -562,3 +570,83 @@ def test_wissenskatalog_ist_fuer_mitglieder_lesbar_und_ohne_anmeldung_geschlosse
         assert body["version"] == "1"
         assert body["typen"][0]["schluessel"] == "auffaellige_bewegung"
         assert client.get("/api/v1/wissenskatalog").status_code == 401
+
+
+def _ts_clip(ffmpeg: str, folder: Path) -> bytes:
+    out = folder / "clip.ts"
+    subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=160x90:rate=5",
+            "-t",
+            "2",
+            "-c:v",
+            "mpeg2video",
+            "-f",
+            "mpegts",
+            str(out),
+        ],
+        check=True,
+    )
+    return out.read_bytes()
+
+
+def test_vorschau_liefert_mp4_und_wird_protokolliert(
+    world: World, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        pytest.skip("ffmpeg nicht installiert")
+    monkeypatch.setenv("SENTINEL_FFMPEG_BIN", ffmpeg)
+    get_settings.cache_clear()
+    store = MemoryClipStore()
+    event = _event(world)
+    plain = _ts_clip(ffmpeg, tmp_path)
+    envelope = _envelope_with(plain, event, str(world.camera_id))
+    digest = hashlib.sha256(envelope).hexdigest()
+    with _client(world, store) as client:
+        assert (
+            client.post("/api/v1/edge/events", json=event, headers=_device(world)).status_code
+            == 201
+        )
+        upload = client.put(
+            f"/api/v1/edge/events/{event['id']}/clip",
+            content=envelope,
+            headers={
+                **_device(world),
+                "Content-Type": "application/octet-stream",
+                "X-Clip-SHA256": digest,
+            },
+        )
+        assert upload.status_code == 204
+        staff = _staff(world.user_tokens["mitarbeiter"])
+        preview = client.get(f"/api/v1/hints/{event['id']}/clip?format=mp4", headers=staff)
+        assert preview.status_code == 200
+        assert preview.headers["content-type"] == "video/mp4"
+        assert preview.content[4:8] == b"ftyp"
+        original = client.get(f"/api/v1/hints/{event['id']}/clip", headers=staff)
+        assert original.status_code == 200
+        assert original.content == plain
+    assert (
+        _count(
+            "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'clip.accessed' "
+            "AND payload->>'format' = 'mp4'",
+            {"t": world.tenant_a},
+        )
+        >= 1
+    )
+
+
+def test_vorschau_ohne_konfiguration_ist_geschlossen(world: World) -> None:
+    with _client(world, MemoryClipStore()) as client:
+        response = client.get(
+            f"/api/v1/hints/{uuid.uuid4()}/clip?format=mp4",
+            headers=_staff(world.user_tokens["mitarbeiter"]),
+        )
+        assert response.status_code == 503

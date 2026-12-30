@@ -24,6 +24,7 @@ SENTINEL_S3_ENDPOINT_URL=<Speicher>
 SENTINEL_S3_ACCESS_KEY=<Schlüssel>
 SENTINEL_S3_SECRET_KEY=<Geheimnis>
 SENTINEL_CLIP_KEY=<Base64, 32 Byte>
+SENTINEL_FFMPEG_BIN=<optional: Pfad zu ffmpeg für die Vorschau im Browser>
 ```
 
 Eintrag in die Windows-Aufgabenplanung (einmalig von Hand ausführen):
@@ -45,5 +46,5 @@ Die Mandantenliste liest die Funktion `tenant_ids_for_retention()` (Migration 00
 ## Bekannte Grenzen
 
 - Kein TLS. Die Zentrale läuft heute nur lokal oder hinter einer geschützten Verbindung.
-- Clip-Wiedergabe im Browser ist nicht möglich (MPEG-TS). Der Download ist der Weg.
+- Die Vorschau im Browser wandelt den Clip nur um (Stream-Kopie, kein Neucodieren) und speichert nichts. Sie ist ohne `SENTINEL_FFMPEG_BIN` aus; dann bleibt der Download. Jeder Abruf wird protokolliert.
 - Die Lizenzentscheidung für MPL-2.0 (`certifi`, `pathspec`) ist offen, siehe `licenses.md`.

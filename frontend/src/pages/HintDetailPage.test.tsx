@@ -171,6 +171,47 @@ describe("HintDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Entscheidung speichern" })).toBeNull();
   });
 
+  it("lädt die Vorschau erst auf Klick und zeigt sie als Video", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:vorschau");
+    URL.revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      routedFetch({
+        [`/api/v1/hints/${ID}/clip?format=mp4`]: () =>
+          new Response(new Uint8Array([0, 0, 0, 8]), {
+            status: 200,
+            headers: { "content-type": "video/mp4" },
+          }),
+        [`/api/v1/hints/${ID}`]: () => jsonResponse(baseHint),
+        "/api/v1/wissenskatalog": () => jsonResponse(katalog),
+      }),
+    );
+    const user = userEvent.setup();
+    const { container } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: de.hints.previewButton }));
+    await waitFor(() =>
+      expect(container.querySelector("video")?.getAttribute("src")).toBe("blob:vorschau"),
+    );
+  });
+
+  it("zeigt einen Hinweis, wenn die Vorschau nicht eingerichtet ist", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routedFetch({
+        [`/api/v1/hints/${ID}/clip?format=mp4`]: () =>
+          jsonResponse({ detail: "Die Vorschau ist nicht eingerichtet." }, 503),
+        [`/api/v1/hints/${ID}`]: () => jsonResponse(baseHint),
+        "/api/v1/wissenskatalog": () => jsonResponse(katalog),
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: de.hints.previewButton }));
+    expect(await screen.findByText(de.hints.previewFehler)).toBeTruthy();
+  });
+
   it("zeigt keinen Clip-Knopf, wenn kein Clip vorliegt", async () => {
     vi.stubGlobal(
       "fetch",

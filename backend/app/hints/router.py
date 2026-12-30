@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from app.audit import write_audit
 from app.clips_crypto import ClipDecryptionError, associated_data, decrypt
 from app.db.tenant import tenant_connection
+from app.hints.preview import PreviewError, to_preview_mp4
 from app.storage import ClipNotFoundError
 from app.tenancy import ActorPruefend
 
@@ -162,11 +163,18 @@ async def _record_training_sample(connection: AsyncConnection, hint_id: UUID, la
 
 
 @router.get("/{hint_id}/clip")
-async def get_clip(hint_id: UUID, request: Request, actor: ActorPruefend) -> Response:
+async def get_clip(
+    hint_id: UUID,
+    request: Request,
+    actor: ActorPruefend,
+    dateiformat: Literal["ts", "mp4"] = Query("ts", alias="format"),
+) -> Response:
     clip_key: bytes | None = request.app.state.clip_key
     store = request.app.state.clip_store
     if clip_key is None or store is None:
         raise HTTPException(503, "Clips sind nicht verfügbar.")
+    if dateiformat == "mp4" and not request.app.state.settings.ffmpeg_bin:
+        raise HTTPException(503, "Die Vorschau ist nicht eingerichtet.")
     engine = request.app.state.engine
     async with tenant_connection(engine, actor.tenant_id) as connection:
         result = await connection.execute(
@@ -190,6 +198,7 @@ async def get_clip(hint_id: UUID, request: Request, actor: ActorPruefend) -> Res
             action="clip.accessed",
             target_type="hint",
             target_id=str(hint_id),
+            payload={"format": dateiformat},
         )
     aad = associated_data(str(hint_id), row[1], occurred_iso)
     try:
@@ -200,6 +209,16 @@ async def get_clip(hint_id: UUID, request: Request, actor: ActorPruefend) -> Res
         plain = decrypt(envelope, clip_key, aad)
     except ClipDecryptionError as exc:
         raise HTTPException(500, "Der Clip kann nicht geprüft werden.") from exc
+    if dateiformat == "mp4":
+        try:
+            preview = await to_preview_mp4(plain, request.app.state.settings.ffmpeg_bin)
+        except PreviewError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(
+            content=preview,
+            media_type="video/mp4",
+            headers={"Cache-Control": "no-store", "Content-Disposition": "inline"},
+        )
     return Response(
         content=plain,
         media_type="video/mp2t",

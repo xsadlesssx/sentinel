@@ -138,3 +138,12 @@ jobs:
 
       - name: Produktions-Build
         run: npm run build
+
+  geheimnisse:
+    name: Geheimnisse (Repo-Scan ohne Download)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Geheimnis-Scan
+        run: python3 scripts/geheimnis_scan.py

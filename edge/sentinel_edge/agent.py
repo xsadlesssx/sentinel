@@ -77,6 +77,8 @@ class EdgeAgent:
 
     def tick(self) -> int:
         """Verarbeitet neue Segmente. Gibt die Zahl neu gespeicherter Ereignisse zurück."""
+        if self._started:
+            self._segmenter.ensure_running()
         self._segments = self._segmenter.segments()
         for segment in self._segments:
             if segment.path.name in self._analyzed:

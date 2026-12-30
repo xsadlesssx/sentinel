@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "./client";
 import {
   downloadClip,
+  downloadClipPreview,
   exportAudit,
   getKatalog,
   getSettings,
@@ -135,5 +136,16 @@ describe("Wissenskatalog", () => {
       ApiError,
     );
     expect(() => parseKatalog("kein Objekt")).toThrow(ApiError);
+  });
+});
+
+describe("Vorschau", () => {
+  it("fragt das MP4-Format ab", async () => {
+    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2]), { status: 200 }));
+    const blob = await downloadClipPreview("http://api.test", "tok", "abc", fetchMock);
+    expect(blob.size).toBe(2);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://api.test/api/v1/hints/abc/clip?format=mp4");
+    expect(new Headers(init.headers).get("Accept")).toBe("video/mp4");
   });
 });
