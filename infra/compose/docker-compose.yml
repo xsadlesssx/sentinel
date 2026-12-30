@@ -1,0 +1,74 @@
+# Entwicklungsumgebung. Nicht für Produktion (Passwörter, einzelne Instanz, keine Backups).
+# Start: cp .env.example .env, Werte setzen, dann: docker compose up -d
+name: sentinel-dev
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: sentinel
+      # Owner-Rolle für Migrationen. Dev-Setup: Superuser, daher umgeht sie RLS.
+      # Die Anwendung verbindet sich nie als diese Rolle (ADR-0003).
+      POSTGRES_USER: sentinel_owner
+      POSTGRES_PASSWORD: ${SENTINEL_OWNER_DB_PASSWORD:?In infra/compose/.env setzen}
+      SENTINEL_APP_DB_PASSWORD: ${SENTINEL_APP_DB_PASSWORD:?In infra/compose/.env setzen}
+      SENTINEL_KEYCLOAK_DB_PASSWORD: ${SENTINEL_KEYCLOAK_DB_PASSWORD:?In infra/compose/.env setzen}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel_owner -d sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  keycloak:
+    # Version fixiert (Stand 2026-12-30). Upgrade nur bewusst, mit Test des Realm-Imports.
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${SENTINEL_KEYCLOAK_ADMIN:?In infra/compose/.env setzen}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${SENTINEL_KEYCLOAK_ADMIN_PASSWORD:?In infra/compose/.env setzen}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak_app
+      KC_DB_PASSWORD: ${SENTINEL_KEYCLOAK_DB_PASSWORD:?In infra/compose/.env setzen}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  valkey:
+    # Redis-kompatibler Fork unter BSD-3-Clause. Ersetzt Redis ab 7.4 (RSALv2/SSPLv1, nicht erlaubt).
+    # Version fixiert (Stand 2026-12-30).
+    image: valkey/valkey:9.2.2
+    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${SENTINEL_VALKEY_PASSWORD:?In infra/compose/.env setzen}"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - valkeydata:/data
+
+  seaweedfs:
+    # S3-kompatibler Objektspeicher unter Apache-2.0. Ersetzt MinIO (AGPL-3.0, nicht erlaubt).
+    # Ein Prozess mit Master, Volume, Filer und S3-Gateway. Version fixiert (Stand 2026-12-30).
+    # Ohne Konfigurationsdatei gilt der Zugang aus den Umgebungsvariablen als Admin-Zugang (weed server -s3).
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${SENTINEL_S3_ACCESS_KEY:?In infra/compose/.env setzen}
+      AWS_SECRET_ACCESS_KEY: ${SENTINEL_S3_SECRET_KEY:?In infra/compose/.env setzen}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweeddata:/data
+
+volumes:
+  pgdata:
+  valkeydata:
+  seaweeddata:

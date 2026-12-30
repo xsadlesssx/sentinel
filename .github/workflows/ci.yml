@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Lint, Typen, Tests, Lizenzen, Audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sentinel
+          POSTGRES_USER: sentinel_owner
+          POSTGRES_PASSWORD: ci-only-owner-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sentinel_owner -d sentinel"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      SENTINEL_MIGRATION_DATABASE_URL: postgresql+asyncpg://sentinel_owner:ci-only-owner-password@127.0.0.1:5432/sentinel
+      SENTINEL_TEST_OWNER_URL: postgresql+asyncpg://sentinel_owner:ci-only-owner-password@127.0.0.1:5432/sentinel
+      SENTINEL_TEST_DATABASE_URL: postgresql+asyncpg://sentinel_app_login:ci-only-app-password@127.0.0.1:5432/sentinel
+      PGHOST: 127.0.0.1
+      PGPASSWORD: ci-only-owner-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Abhängigkeiten installieren
+        run: uv sync --all-groups
+
+      - name: Laufzeitrolle und Keycloak-Datenbank anlegen (wie infra/compose/initdb)
+        working-directory: .
+        env:
+          POSTGRES_USER: sentinel_owner
+          POSTGRES_DB: sentinel
+          SENTINEL_APP_DB_PASSWORD: ci-only-app-password
+          SENTINEL_KEYCLOAK_DB_PASSWORD: ci-only-keycloak-password
+        run: sh infra/compose/initdb/01-roles.sh
+
+      - name: Migrationen anwenden
+        run: uv run alembic upgrade head
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Typen (strict)
+        run: uv run mypy app
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Verbotene Lizenzen ausschließen (AGPL, GPL)
+        run: uv run pip-licenses --fail-on="GNU Affero General Public License v3;GNU General Public License v3 (GPLv3);GNU General Public License v2 (GPLv2)"
+
+      - name: Abhängigkeiten auf bekannte Schwachstellen prüfen
+        run: uv run pip-audit --strict
+
+  frontend:
+    name: Frontend (Typen, Lint, Tests, Lizenzen, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Typen (strict)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Lizenzen der Laufzeit-Abhängigkeiten
+        run: npm run licenses
+
+      - name: Bekannte Schwachstellen (Laufzeit, ab hoch)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Produktions-Build
+        run: npm run build
