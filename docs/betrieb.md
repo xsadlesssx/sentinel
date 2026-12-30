@@ -49,6 +49,8 @@ Die Mandantenliste liest die Funktion `tenant_ids_for_retention()` (Migration 00
 - Die Vorschau im Browser wandelt den Clip nur um (Stream-Kopie, kein Neucodieren) und speichert nichts. Sie ist ohne `SENTINEL_FFMPEG_BIN` aus; dann bleibt der Download. Jeder Abruf wird protokolliert.
 - Die Lizenzentscheidung für MPL-2.0 (`certifi`, `pathspec`) ist offen, siehe `licenses.md`.
 
+- Die Anmeldeabholung liest höchstens 5000 Ereignisse je Lauf. Gibt es im Zeitfenster mehr, bricht der Lauf mit einer Meldung ab. Dann hilft nur ein Setzen des Zeigers von Hand.
+
 ## Speicher abgleichen
 
 ```powershell
@@ -73,4 +75,28 @@ Die Seite „Kameras“ zeigt je Edge-Gerät den Zustand:
 - **Noch nie verbunden**: Das Gerät hat sich noch nie gemeldet. Typisch nach der Einrichtung.
 
 Die Schwelle steht in `SENTINEL_EDGE_OFFLINE_AFTER_SECONDS` (Standard 300, mindestens 60). Ein widerrufenes Gerät erscheint nicht mehr in der Liste.
+
+## Anmeldeereignisse übernehmen
+
+Der Befehl holt die Anmeldungen und Fehlschläge aus Keycloak und schreibt sie ins Audit-Log jedes
+Mandanten, zu dem der Benutzer gehört. Aufruf im Verzeichnis `backend/`:
+
+    uv run python -m app.jobs.cli anmeldungen-uebernehmen
+
+Er braucht drei Werte in der Umgebung der Zentrale: `SENTINEL_DATABASE_URL` (Laufzeit-Rolle),
+`SENTINEL_OIDC_ISSUER` (der Realm, z. B. `http://localhost:8080/realms/sentinel`) und
+`SENTINEL_KEYCLOAK_EVENTS_CLIENT_SECRET` aus der Einrichtung in `infra/keycloak/README.md`.
+Die Client-ID steht standardmäßig auf `sentinel-audit`.
+
+- Exit 0: alles übernommen. Die Ausgabe zeigt, wie viele Ereignisse gelesen, neu, eingetragen
+  und schon erfasst waren, sowie wie viele ohne Mandat oder ohne Benutzer blieben.
+- Exit 1: Keycloak war nicht erreichbar, hat das Dienstkonto abgelehnt oder hat eine unerwartete
+  Antwort gegeben. Der Zeiger bleibt dann unverändert, der nächste Lauf holt den Rest nach.
+- Exit 2: Die Einrichtung ist unvollständig.
+
+Ein Lauf pro Tag reicht. Die Zugangsdaten gehören in eine Datei außerhalb des Repos, nicht in die
+Aufgabe selbst. Ein Skript für den Zeitplan gibt es noch nicht (offener Punkt).
+
+Die Zentrale speichert keine IP-Adressen und keine Sitzungs-IDs. Keycloak selbst behält seine
+Ereignisse 30 Tage (`eventsExpiration` im Realm).
 

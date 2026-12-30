@@ -57,3 +57,11 @@ def test_realm_contains_no_users_or_secrets() -> None:
     realm = _realm()
     assert "users" not in realm
     assert "credentials" not in json.dumps(realm)
+
+
+def test_realm_records_login_events_for_the_audit() -> None:
+    realm = _realm()
+    assert realm["eventsEnabled"] is True
+    assert set(realm["enabledEventTypes"]) == {"LOGIN", "LOGIN_ERROR"}
+    # Keycloak speichert IP-Adressen in seinen Ereignissen. Die Frist begrenzt das (30 Tage).
+    assert 0 < realm["eventsExpiration"] <= 30 * 24 * 3600

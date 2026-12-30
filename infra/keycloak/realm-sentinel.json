@@ -1,6 +1,12 @@
 {
   "realm": "sentinel",
   "displayName": "Sentinel",
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR"
+  ],
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,

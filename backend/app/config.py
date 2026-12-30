@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str = "sentinel-api"
     oidc_jwks_url: str | None = None
+    # Dienstkonto für die Abholung der Anmeldeereignisse (ADR-0010). Rolle view-events.
+    keycloak_events_client_id: str = "sentinel-audit"
+    keycloak_events_client_secret: SecretStr | None = Field(default=None, repr=False)
 
     # Browser-Herkünfte, die die API aufrufen dürfen. Keine Platzhalter, keine Credentials.
     cors_allowed_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])

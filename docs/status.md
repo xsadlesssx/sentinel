@@ -54,6 +54,9 @@ Befunde und Änderungen aus dieser Runde:
 - Kamera-Status: Das Edge-Gerät meldet alle 60 s, ob es läuft (`POST /api/v1/edge/heartbeat`, Zustand `laeuft` oder `stoerung`). Die Zentrale berechnet den Zustand beim Abruf (`GET /api/v1/kameras/status`): `verbunden`, `stoerung`, `keine_verbindung` (nach 300 s ohne Kontakt, einstellbar über `SENTINEL_EDGE_OFFLINE_AFTER_SECONDS`) oder `nie_verbunden`. Anzeige auf der Seite „Kameras“, für Mitarbeitende, Filialleitung und Admin. Auditor ist ausgeschlossen (Test).
 - Tests: Edge 34, Backend 96 (10 neu für den Kamera-Status), Frontend 73 (10 neu). Die Frontend-Tests laufen auf diesem Rechner nur nacheinander (`--no-file-parallelism`). Parallel brach der Worker mit Speichermangel ab.
 - Offen: Eine Meldung per E-Mail oder Telefon gibt es nicht, nur die Anzeige in der Oberfläche (ADR-0004 sieht das für später vor). Ein echter Kamera-Abbruch ist noch nicht geprüft.
+- Anmeldeereignisse: `anmeldungen-uebernehmen` holt Anmeldungen und Fehlschläge (`LOGIN`, `LOGIN_ERROR`) über die Admin-API von Keycloak ab. Ein Dienstkonto mit der Rolle `view-events` liest sie. Jeder Eintrag landet im Audit-Log jedes Mandanten, zu dem der Benutzer gehört. Gespeichert werden Zeitpunkt, Fehlercode, Client und eine gekürzte Prüfsumme. IP-Adressen und Sitzungs-IDs landen nicht in der Zentrale. Dubletten verhindern die Prüfsumme und der Zeiger, gleichzeitige Läufe die Sperre.
+- Tests: Backend ohne Datenbank 90 grün, 31 Integrationstests übersprungen. Der neue Integrationstest gegen PostgreSQL (Mandanten, Dubletten, Sperre) ist geschrieben, aber noch nicht gelaufen, weil Docker nicht lief.
+- Offen: Die Abholung gegen einen echten Keycloak ist nicht geprüft. Die Ereignis-Einstellungen im Realm sind nur in der Datei, noch nicht importiert.
 
 ## Nicht umgesetzt, bewusst
 

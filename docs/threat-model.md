@@ -37,6 +37,7 @@ Methode: STRIDE, auf die Sentinel-Komponenten bezogen. Jede Zeile nennt die Gege
 | Information disclosure | CSV-Formelinjektion im Export | Entschärfung von `=`, `+`, `-`, `@` | umgesetzt, getestet |
 | Denial of service | Flut von Ereignissen oder Uploads | Rate-Limit je Gerät, Größengrenzen für Clips und Ereignisse | umgesetzt (pro Prozess). Verteilt über Valkey offen |
 | Denial of service | Kamera fällt aus, niemand merkt es | Heartbeat alle 60 s, Zustand „keine Verbindung“ nach 300 s, Anzeige auf der Seite Kameras | umgesetzt, getestet. Meldung außerhalb der Anzeige offen |
+| Repudiation | Anmeldeversuche sind nicht nachvollziehbar | Keycloak-Ereignisse je Mandant im Audit-Log, ohne IP und Sitzungs-ID, Dubletten über Prüfsumme | umgesetzt, Integrationstest gegen PostgreSQL offen |
 | Denial of service | Riesiger JSON-Body | Obergrenzen für Overlay (50) und Clip-Größe | umgesetzt |
 | Repudiation | Verweigerte Zugriffe ohne Spur | `zugriff.abgelehnt` im Audit-Log (Rolle, erforderliche Rollen), keine Personendaten | umgesetzt, getestet |
 | Elevation | Mitarbeitende ändern Aufbewahrung oder Trainingsschalter | Nur Admin und Inhaber, Audit der Änderung | umgesetzt, getestet |
@@ -48,6 +49,8 @@ Methode: STRIDE, auf die Sentinel-Komponenten bezogen. Jede Zeile nennt die Gege
 
 - TLS für alle Verbindungen (Edge zu Zentrale, Browser zu API, Keycloak)
 - Benachrichtigung bei Kamera-Ausfall außerhalb der Anzeige (E-Mail, Telefon)
+- Benutzer in mehreren Mandanten erscheinen mit jeder Anmeldung im Audit jedes Mandanten. Das ist nur ein Zeitpunkt, aber eine Sicht über Mandantengrenzen. Entscheidung offen.
+- Keycloak speichert IP-Adressen in seinen Ereignissen. Die Frist von 30 Tagen begrenzt das, eine Verschlüsselung gibt es nicht.
 - Eigener Keycloak-Admin-Zugang und Passwort-Rotation (ADR-0002)
 - Anmeldeereignisse und Fehlschläge aus Keycloak in das Audit-Log übernehmen (verweigerte Zugriffe in der Zentrale sind umgesetzt)
 - Gitleaks, Semgrep und Trivy in der CI (Werkzeuge brauchen Freigabe zum Herunterladen)

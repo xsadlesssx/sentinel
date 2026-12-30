@@ -22,3 +22,27 @@ Der Realm-Import läuft nur beim ersten Start einer leeren Datenbank. Nach einer
 ## Produktion
 
 Die Entwicklungsvariante läuft mit `start-dev` und H2 oder Postgres ohne TLS. Für Produktion: `kc.sh build` und `start --optimized`, TLS-Terminierung, `KC_HOSTNAME`, getrennte Admin-Zugänge, Backups der Datenbank `keycloak`.
+
+## Anmeldeereignisse für die Zentrale
+
+Die Zentrale holt Anmeldungen und Fehlschläge über die Admin-API ab, mit dem Befehl
+`uv run python -m app.jobs.cli anmeldungen-uebernehmen` im Verzeichnis `backend/`. Dafür braucht
+es einen eigenen Client, den niemand für Anmeldungen nutzt:
+
+1. Admin-Konsole, Realm `sentinel`, Clients, Create client. Client-ID `sentinel-audit`.
+2. Client authentication einschalten. Service accounts roles einschalten. Standard flow und
+   Direct access grants ausschalten.
+3. Tab Service account roles: Client roles, Filter `realm-management`, Rolle `view-events`
+   zuweisen.
+4. Tab Credentials: das Client secret nur in die Umgebung der Zentrale eintragen, als
+   `SENTINEL_KEYCLOAK_EVENTS_CLIENT_SECRET`. Nicht in die Datei und nicht ins Repo.
+5. `SENTINEL_KEYCLOAK_EVENTS_CLIENT_ID` nur setzen, wenn der Client anders heißt.
+
+Die Realm-Datei schaltet die Ereignisse `LOGIN` und `LOGIN_ERROR` ein und hält sie 30 Tage
+(`eventsExpiration`). Keycloak speichert in seinen Ereignissen IP-Adressen. Die Zentrale
+übernimmt sie nicht, Keycloak selbst behält sie aber so lange, wie die Frist reicht.
+
+Bei einem bestehenden Realm stehen die Einstellungen nicht in der Datei, weil der Import nur in
+eine leere Datenbank läuft. Dort unter Realm settings, Events, Save events einschalten und die
+Frist (Expiration) auf 30 Tage setzen.
+
