@@ -31,6 +31,7 @@ Methode: STRIDE, auf die Sentinel-Komponenten bezogen. Jede Zeile nennt die Gege
 | Information disclosure | Mandantenübergreifender Zugriff | RLS mit FORCE, Laufzeit-Rolle ohne BYPASSRLS, nur zwei SECURITY-DEFINER-Funktionen | umgesetzt, getestet |
 | Information disclosure | Personenmerkmale in Nutzlasten | `extra="forbid"` im Ingest, keine Felder für Personen (ADR-0004) | umgesetzt, getestet |
 | Information disclosure | Clip-Klartext auf Platte | Clips sind auf Edge und im Speicher AES-256-GCM-verschlüsselt. SSE-S3 ist nicht aktiv (SeaweedFS-Fehler im Live-Test) | umgesetzt, Schlüssel als Umgebungsvariable |
+| Information disclosure | Verwaiste Clips nach fehlgeschlagener Löschung | `speicher-abgleich` findet Objekte ohne Hinweis. Entfernen nur mit `--entfernen`, mit Schonfrist und Audit je Mandant | umgesetzt, getestet, live nur lesend geprüft |
 | Information disclosure | Clip-Schlüssel als Einzelschlüssel pro Mandant | KMS mit Rotation | offen (P6-Folge) |
 | Information disclosure | Fehlermeldungen mit Interna | RFC 7807 ohne Pfad und Eingabe, Logs ohne Personendaten | umgesetzt, getestet |
 | Information disclosure | CSV-Formelinjektion im Export | Entschärfung von `=`, `+`, `-`, `@` | umgesetzt, getestet |
@@ -51,5 +52,4 @@ Methode: STRIDE, auf die Sentinel-Komponenten bezogen. Jede Zeile nennt die Gege
 - Verteiltes Rate-Limit über Valkey
 - Schlüsselverwaltung (KMS) und Rotation für Clips
 - mTLS statt Geräte-Token (ADR-0006, eigener ADR nötig)
-- Abgleich verwaister Objekte im Speicher
 - Zeitplan für die Aufbewahrung praktisch einrichten (Skript, Anleitung und Mandantenliste mit Laufzeit-Rolle sind da)

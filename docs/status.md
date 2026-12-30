@@ -49,6 +49,8 @@ Befunde und Änderungen aus dieser Runde:
 - Vorschau im Browser: `GET /api/v1/hints/{id}/clip?format=mp4` wandelt den entschlüsselten Clip per FFmpeg in fragmentiertes MP4 um (`-c copy`), ohne Datei auf dem Datenträger. Der Abruf wird mit `format` im Audit festgehalten. Ohne `SENTINEL_FFMPEG_BIN` antwortet der Endpunkt mit 503. Die Oberfläche lädt die Vorschau erst auf Klick.
 - Geheimnis-Scan `scripts/geheimnis_scan.py` (nur Standardbibliothek, läuft als CI-Job). Er gibt Ort, Art und einen Kurz-Hash aus, nie den Wert. Geprüfte Beispiel- und Testwerte stehen in `AUSNAHMEN` mit Hash; ändert sich der Wert, meldet der Scan ihn erneut. Die Werte wurden per Hash gegen die lokale Umgebung abgeglichen: keine Übereinstimmung.
 - Edge-Neustart: Bricht FFmpeg ab, startet der Segmenter es neu. Wartezeit 5, 10, 20, 40, dann 60 Sekunden; nach 30 Sekunden stabilem Lauf wieder bei 5. Jeder Lauf schreibt eigene Dateien, damit Segmente, auf die Clips warten, nicht überschrieben werden.
+- Abgleich des Objektspeichers: `speicher-abgleich` (CLI) listet die Objekte und vergleicht sie mit den Hinweisen. Verwaiste Objekte, die älter als die Schonfrist sind, werden nur mit `--entfernen` gelöscht, je Mandant im Audit-Log. Live gegen den lokalen SeaweedFS (nur lesend): 5 Objekte, alle mit Hinweis, 0 verwaist. 8 Hinweise der Entwicklungsdatenbank haben keinen Objektschlüssel im Speicher. Das sind Reste früherer Integrationstests.
+- Tests: Backend 86 (7 neu für den Abgleich: 5 ohne Datenbank, 2 gegen die Testdatenbank).
 - Offen: Ein Ausfall löst keine Meldung an den Betrieb aus. Ein echter Kamera-Abbruch ist noch nicht geprüft.
 
 ## Nicht umgesetzt, bewusst

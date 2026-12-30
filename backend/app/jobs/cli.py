@@ -3,6 +3,8 @@
 Befehle:
 - geraet-anlegen: legt Kamera und Edge-Gerät an und zeigt den Token genau einmal an.
 - aufbewahrung: löscht abgelaufene Hinweise eines Mandanten oder mit --alle aller Mandanten.
+- speicher-abgleich: findet verwaiste Clip-Objekte und Hinweise ohne Objekt. Löscht nur mit
+  --entfernen und nur Objekte, die älter als die Schonfrist (mindestens 1 Stunde) sind.
 - mandant-anlegen, benutzer-zuordnen: Einrichtung mit der Besitzer-Verbindung
   (SENTINEL_MIGRATION_DATABASE_URL), siehe app/jobs/admin.py.
 Die Befehle nutzen SENTINEL_DATABASE_URL (Laufzeit-Rolle, RLS aktiv). Tokens werden nicht
@@ -13,13 +15,14 @@ import argparse
 import asyncio
 import secrets
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import text
 
 from app.config import get_settings
 from app.datenschutz.retention import purge_expired
+from app.datenschutz.speicherabgleich import abgleichen, entfernen_verwaiste, lade_verweise
 from app.db.engine import create_engine
 from app.db.tenant import tenant_connection
 from app.edge.device import token_hash
@@ -82,6 +85,39 @@ async def _run_retention_all() -> int:
     return status
 
 
+async def _run_speicherabgleich(schonfrist_stunden: float, entfernen: bool) -> int:
+    settings = get_settings()
+    if settings.database_url is None:
+        raise SystemExit("SENTINEL_DATABASE_URL ist nicht gesetzt.")
+    store = build_clip_store(settings)
+    if store is None:
+        raise SystemExit("Objektspeicher ist nicht konfiguriert.")
+    # Erst den Speicher listen, dann die Verweise lesen (siehe app/datenschutz/speicherabgleich.py).
+    objekte = await store.list_objects()
+    now = datetime.now(UTC)
+    tenants = await run_list_tenants()
+    engine = create_engine(settings.database_url)
+    fehlgeschlagen = 0
+    try:
+        verweise = await lade_verweise(engine, tenants)
+        ergebnis = abgleichen(objekte, verweise, now, timedelta(hours=schonfrist_stunden))
+        print(f"Objekte im Speicher: {ergebnis.objekte}")
+        print(f"Mit Hinweis: {ergebnis.referenziert}")
+        print(f"Verwaist (älter als {schonfrist_stunden:g} h): {len(ergebnis.verwaist)}")
+        print(f"Frisch, noch nicht gewertet: {ergebnis.frisch}")
+        print(f"Hinweise ohne Objekt: {len(ergebnis.fehlend)}")
+        if entfernen and ergebnis.verwaist:
+            geloescht, fehlgeschlagen = await entfernen_verwaiste(
+                engine, store, tenants, ergebnis.verwaist
+            )
+            print(f"Entfernt: {geloescht}, fehlgeschlagen: {fehlgeschlagen}")
+        elif ergebnis.verwaist:
+            print("Zum Entfernen --entfernen angeben.")
+    finally:
+        await engine.dispose()
+    return 1 if ergebnis.fehlend or fehlgeschlagen else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sentinel-cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -103,6 +139,17 @@ def main(argv: list[str] | None = None) -> int:
     member.add_argument("--tenant", type=UUID, required=True)
     member.add_argument("--subject", required=True, help="OIDC-Subject-ID aus Keycloak")
     member.add_argument("--rolle", required=True, choices=ROLLEN)
+
+    orphans = sub.add_parser(
+        "speicher-abgleich", help="Verwaiste Clip-Objekte und Hinweise ohne Objekt finden"
+    )
+    orphans.add_argument(
+        "--schonfrist-stunden",
+        type=float,
+        default=24.0,
+        help="Mindestalter in Stunden, mindestens 1",
+    )
+    orphans.add_argument("--entfernen", action="store_true", help="verwaiste Objekte löschen")
 
     args = parser.parse_args(argv)
     if args.command == "mandant-anlegen":
@@ -127,6 +174,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"SENTINEL_EDGE_CAMERA_ID={camera_id}")
         print(f"SENTINEL_EDGE_DEVICE_TOKEN={token}")
         return 0
+    if args.command == "speicher-abgleich":
+        if args.schonfrist_stunden < 1:
+            print("Die Schonfrist muss mindestens 1 Stunde betragen.")
+            return 2
+        return asyncio.run(_run_speicherabgleich(args.schonfrist_stunden, args.entfernen))
     if args.alle:
         return asyncio.run(_run_retention_all())
     return asyncio.run(_run_retention(args.tenant))

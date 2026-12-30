@@ -5,9 +5,17 @@ Die Clips sind schon vor dem Hochladen verschlüsselt (ADR-0007). Serverseitige 
 """
 
 import asyncio
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.config import Settings
+
+
+@dataclass(frozen=True, slots=True)
+class StoredObject:
+    key: str
+    modified: datetime
 
 
 class ClipStore(Protocol):
@@ -16,6 +24,8 @@ class ClipStore(Protocol):
     async def get(self, key: str) -> bytes: ...
 
     async def delete(self, key: str) -> None: ...
+
+    async def list_objects(self) -> list[StoredObject]: ...
 
 
 class ClipNotFoundError(LookupError):
@@ -26,19 +36,25 @@ class MemoryClipStore:
     """Speicher im Arbeitsspeicher. Für Tests und lokale Läufe ohne Objektspeicher."""
 
     def __init__(self) -> None:
-        self._objects: dict[str, bytes] = {}
+        self._objects: dict[str, tuple[bytes, datetime]] = {}
 
     async def put(self, key: str, data: bytes) -> None:
-        self._objects[key] = data
+        self._objects[key] = (data, datetime.now(UTC))
 
     async def get(self, key: str) -> bytes:
         try:
-            return self._objects[key]
+            return self._objects[key][0]
         except KeyError as exc:
             raise ClipNotFoundError("Clip nicht gefunden") from exc
 
     async def delete(self, key: str) -> None:
         self._objects.pop(key, None)
+
+    async def list_objects(self) -> list[StoredObject]:
+        return [
+            StoredObject(key=key, modified=modified)
+            for key, (_data, modified) in sorted(self._objects.items())
+        ]
 
     def __contains__(self, key: object) -> bool:
         return key in self._objects
@@ -87,6 +103,16 @@ class S3ClipStore:
 
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(self._client.delete_object, Bucket=self._bucket, Key=key)
+
+    async def list_objects(self) -> list[StoredObject]:
+        return await asyncio.to_thread(self._list_all)
+
+    def _list_all(self) -> list[StoredObject]:
+        objects: list[StoredObject] = []
+        for page in self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket):
+            for item in page.get("Contents", []):
+                objects.append(StoredObject(key=item["Key"], modified=item["LastModified"]))
+        return objects
 
 
 def build_clip_store(settings: Settings) -> ClipStore | None:

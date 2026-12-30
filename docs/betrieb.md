@@ -48,3 +48,17 @@ Die Mandantenliste liest die Funktion `tenant_ids_for_retention()` (Migration 00
 - Kein TLS. Die Zentrale läuft heute nur lokal oder hinter einer geschützten Verbindung.
 - Die Vorschau im Browser wandelt den Clip nur um (Stream-Kopie, kein Neucodieren) und speichert nichts. Sie ist ohne `SENTINEL_FFMPEG_BIN` aus; dann bleibt der Download. Jeder Abruf wird protokolliert.
 - Die Lizenzentscheidung für MPL-2.0 (`certifi`, `pathspec`) ist offen, siehe `licenses.md`.
+
+## Speicher abgleichen
+
+```powershell
+uv run python -m app.jobs.cli speicher-abgleich --schonfrist-stunden 24
+```
+
+Der Befehl listet die Clip-Objekte im Speicher und vergleicht sie mit den Hinweisen aller Mandanten. Er zeigt Anzahl und Befunde. Ohne `--entfernen` ändert er nichts.
+
+- Verwaist: Objekt ohne Hinweis und älter als die Schonfrist. Mit `--entfernen` wird es gelöscht. Pro Mandant entsteht ein Eintrag `speicher.verwaist_entfernt` im Audit-Log.
+- Frisch: Objekt ohne Hinweis, aber jünger als die Schonfrist. Es wird nicht angefasst, weil der Upload gerade laufen kann.
+- Hinweise ohne Objekt: Der Schlüssel zeigt auf ein Objekt, das fehlt. Das ist ein Befund für den Betrieb und keine Löschung. Der Befehl endet dann mit Code 1.
+
+Die Schonfrist muss mindestens eine Stunde betragen. Der Befehl braucht `SENTINEL_S3_*` und `SENTINEL_DATABASE_URL`.
